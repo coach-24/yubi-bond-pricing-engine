@@ -1,0 +1,27 @@
+[project]
+name = "yubi-bond-pricing-engine"
+version = "0.1.0"
+description = "Deterministic high-precision bond pricing engine"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "fastapi==0.165.1",
+    "pydantic==2.14.4",
+    "uvicorn[standard]==0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88

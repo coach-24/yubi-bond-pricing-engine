@@ -1,0 +1,101 @@
+
+{
+  "dataset_version": "1.0",
+  "description": "Synthetic bond pricing evaluation cases; not official evaluator data.",
+  "cases": [
+    {
+      "case_id": "BOND-001",
+      "bond": {
+        "bond_id": "BOND-001",
+        "face_value": "1000",
+        "annual_coupon_rate": "0.08",
+        "issue_date": "2023-01-01",
+        "maturity_date": "2028-01-01",
+        "coupon_frequency": 2,
+        "day_count_convention": "ACT/365F",
+        "currency": "INR"
+      },
+      "market": {
+        "valuation_date": "2025-01-01",
+        "annual_yield": "0.07",
+        "compounding_frequency": 2
+      }
+    },
+    {
+      "case_id": "BOND-002",
+      "bond": {
+        "bond_id": "BOND-002",
+        "face_value": "10000",
+        "annual_coupon_rate": "0.065",
+        "issue_date": "2024-01-01",
+        "maturity_date": "2030-01-01",
+        "coupon_frequency": 1,
+        "day_count_convention": "ACT/ACT ISDA",
+        "currency": "INR"
+      },
+      "market": {
+        "valuation_date": "2025-01-01",
+        "annual_yield": "0.075",
+        "compounding_frequency": 2
+      }
+    },
+    {
+      "case_id": "BOND-003",
+      "bond": {
+        "bond_id": "BOND-003",
+        "face_value": "5000",
+        "annual_coupon_rate": "0.09",
+        "issue_date": "2024-04-01",
+        "maturity_date": "2029-04-01",
+        "coupon_frequency": 4,
+        "day_count_convention": "30E/360",
+        "currency": "INR"
+      },
+      "market": {
+        "valuation_date": "2025-04-01",
+        "annual_yield": "0.085",
+        "compounding_frequency": 4
+      }
+    },
+    {
+      "case_id": "BOND-004",
+      "bond": {
+        "bond_id": "BOND-004",
+        "face_value": "1000",
+        "annual_coupon_rate": "0.06",
+        "issue_date": "2024-01-31",
+        "maturity_date": "2027-01-31",
+        "coupon_frequency": 2,
+        "day_count_convention": "ACT/ACT ICMA",
+        "currency": "INR"
+      },
+      "market": {
+        "valuation_date": "2025-01-31",
+        "annual_yield": "0.065",
+        "compounding_frequency": 2
+      }
+    },
+
+
+    {
+    "case_id": "BOND-005",
+    "bond": {
+        "bond_id": "BOND-005",
+        "face_value": "1000",
+        "annual_coupon_rate": "0.08",
+        "issue_date": "2024-01-01",
+        "maturity_date": "2028-01-01",
+        "coupon_frequency": 2,
+        "day_count_convention": "ACT/365F",
+        "currency": "INR"
+    },
+    "market": {
+        "valuation_date": "2025-04-01",
+        "annual_yield": "0.075",
+        "compounding_frequency": 2
+    }
+    }
+
+  ]
+}
+

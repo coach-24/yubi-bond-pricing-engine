@@ -1,0 +1,121 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, localcontext
+
+from src.cashflows.scheduler import CashFlow
+from src.conventions.day_count import DayCountConvention
+from src.pricing.discounting import price_cash_flows
+
+BASIS_POINT = Decimal("0.0001")
+
+
+@dataclass(frozen=True)
+class StressScenario:
+    shock_bps: int
+    stressed_yield: Decimal
+    stressed_price: Decimal
+    price_change: Decimal
+    percentage_change: Decimal
+
+
+@dataclass(frozen=True)
+class SensitivityMetrics:
+    dv01: Decimal
+    stress_scenarios: tuple[StressScenario, ...]
+
+
+def calculate_sensitivity(
+    cash_flows: Sequence[CashFlow],
+    valuation_date: date,
+    annual_yield: Decimal,
+    convention: DayCountConvention,
+    compounding_frequency: int = 2,
+    precision: int = 28,
+) -> SensitivityMetrics:
+
+    if not cash_flows:
+        raise ValueError("At least one cash flow is required.")
+
+    if compounding_frequency <= 0:
+        raise ValueError("Compounding frequency must be positive.")
+
+    if annual_yield <= -Decimal(compounding_frequency):
+        raise ValueError("Yield is outside the valid compounding domain.")
+
+    with localcontext() as context:
+        context.prec = precision
+
+        base_price = price_cash_flows(
+            cash_flows,
+            valuation_date,
+            annual_yield,
+            convention,
+            compounding_frequency,
+            precision,
+        )
+
+        if base_price <= 0:
+            raise ValueError("Base price must be positive.")
+
+        lower_yield = annual_yield - BASIS_POINT
+        upper_yield = annual_yield + BASIS_POINT
+
+        lower_price = price_cash_flows(
+            cash_flows,
+            valuation_date,
+            lower_yield,
+            convention,
+            compounding_frequency,
+            precision,
+        )
+
+        upper_price = price_cash_flows(
+            cash_flows,
+            valuation_date,
+            upper_yield,
+            convention,
+            compounding_frequency,
+            precision,
+        )
+
+        # Central-difference DV01: estimated price change per 1 bp.
+        dv01 = (lower_price - upper_price) / Decimal(2)
+
+        scenarios = []
+
+        for shock in (-50, 50, 100):
+            shock_amount = Decimal(shock) * BASIS_POINT
+            stressed_yield = annual_yield + shock_amount
+
+            if stressed_yield <= -Decimal(compounding_frequency):
+                raise ValueError(
+                    f"Yield shock of {shock} bps is outside the valid domain."
+                )
+
+            stressed_price = price_cash_flows(
+                cash_flows,
+                valuation_date,
+                stressed_yield,
+                convention,
+                compounding_frequency,
+                precision,
+            )
+
+            price_change = stressed_price - base_price
+            percentage_change = (price_change / base_price) * Decimal(100)
+
+            scenarios.append(
+                StressScenario(
+                    shock_bps=shock,
+                    stressed_yield=stressed_yield,
+                    stressed_price=stressed_price,
+                    price_change=price_change,
+                    percentage_change=percentage_change,
+                )
+            )
+
+        return SensitivityMetrics(
+            dv01=dv01,
+            stress_scenarios=tuple(scenarios),
+        )
