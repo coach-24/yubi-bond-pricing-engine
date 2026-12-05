@@ -1,3 +1,4 @@
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -27,12 +28,15 @@ def calculate_risk_metrics(
     convention: DayCountConvention,
     compounding_frequency: int = 2,
     precision: int = 28,
+    precomputed_dirty_price: Decimal | None = None,
 ) -> BondRiskMetrics:
     """
     Calculate Macaulay duration, modified duration and convexity.
 
     Assumes non-negative future cash flows and periodic compounding.
     Duration is expressed in years.
+
+    Reuses a precomputed dirty price when provided.
     """
 
     if not cash_flows:
@@ -60,9 +64,22 @@ def calculate_risk_metrics(
             raise ValueError("Negative cash flows are not supported.")
 
     if not any(
-        cf.payment_date > valuation_date and cf.total_amount > 0 for cf in cash_flows
+        cf.payment_date > valuation_date and cf.total_amount > 0
+        for cf in cash_flows
     ):
         raise ValueError("At least one positive future cash flow is required.")
+
+    if precomputed_dirty_price is not None:
+        if not isinstance(precomputed_dirty_price, Decimal):
+            raise TypeError("Precomputed dirty price must be a Decimal.")
+
+        if (
+            not precomputed_dirty_price.is_finite()
+            or precomputed_dirty_price <= 0
+        ):
+            raise ValueError(
+                "Precomputed dirty price must be finite and positive."
+            )
 
     with localcontext() as context:
         context.prec = precision
@@ -75,17 +92,20 @@ def calculate_risk_metrics(
                 "Yield must be greater than negative compounding frequency."
             )
 
-        dirty_price = price_cash_flows(
-            cash_flows=cash_flows,
-            valuation_date=valuation_date,
-            annual_yield=annual_yield,
-            convention=convention,
-            compounding_frequency=compounding_frequency,
-            precision=precision,
-        )
+        if precomputed_dirty_price is None:
+            dirty_price = price_cash_flows(
+                cash_flows=cash_flows,
+                valuation_date=valuation_date,
+                annual_yield=annual_yield,
+                convention=convention,
+                compounding_frequency=compounding_frequency,
+                precision=precision,
+            )
+        else:
+            dirty_price = precomputed_dirty_price
 
-        if dirty_price <= 0:
-            raise ValueError("Bond price must be positive.")
+        if not dirty_price.is_finite() or dirty_price <= 0:
+            raise ValueError("Bond price must be finite and positive.")
 
         weighted_time = Decimal(0)
         weighted_convexity = Decimal(0)

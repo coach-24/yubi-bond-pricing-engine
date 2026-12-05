@@ -18,17 +18,17 @@ def build_golden_cash_flows():
             accrual_start=date(2025, 1, 1),
             accrual_end=date(2026, 1, 1),
             payment_date=date(2026, 1, 1),
-            year_fraction=Decimal("1"),
-            coupon_amount=Decimal("8"),
-            principal_amount=Decimal("0"),
+            year_fraction=Decimal(1),
+            coupon_amount=Decimal(8),
+            principal_amount=Decimal(0),
         ),
         CashFlow(
             accrual_start=date(2026, 1, 1),
             accrual_end=date(2027, 1, 1),
             payment_date=date(2027, 1, 1),
-            year_fraction=Decimal("1"),
-            coupon_amount=Decimal("8"),
-            principal_amount=Decimal("100"),
+            year_fraction=Decimal(1),
+            coupon_amount=Decimal(8),
+            principal_amount=Decimal(100),
         ),
     ]
 
@@ -42,7 +42,7 @@ def test_semiannual_discount_factor_golden_value():
 
         actual = discount_factor(
             annual_yield=Decimal("0.08"),
-            time_years=Decimal("2"),
+            time_years=Decimal(2),
             compounding_frequency=2,
             precision=36,
         )
@@ -64,8 +64,8 @@ def test_bond_price_matches_independent_golden_value():
         context.prec = 36
 
         expected = (
-            Decimal("8") / (Decimal("1.04") ** 2)
-            + Decimal("108") / (Decimal("1.04") ** 4)
+            Decimal(8) / (Decimal("1.04") ** 2)
+            + Decimal(108) / (Decimal("1.04") ** 4)
         )
 
         actual = price_cash_flows(
@@ -88,8 +88,8 @@ def test_ytm_recovers_original_known_yield():
         context.prec = 36
 
         known_price = (
-            Decimal("8") / (Decimal("1.04") ** 2)
-            + Decimal("108") / (Decimal("1.04") ** 4)
+            Decimal(8) / (Decimal("1.04") ** 2)
+            + Decimal(108) / (Decimal("1.04") ** 4)
         )
 
         recovered_yield = yield_to_maturity(

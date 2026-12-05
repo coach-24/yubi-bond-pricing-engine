@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI, HTTPException
 
 from src.analytics.risk import calculate_risk_metrics
@@ -127,33 +128,36 @@ def price_bond(request: BondPricingRequest):
             accrued_interest=accrued,
         )
 
+        # Reuse the dirty price already calculated above.
         risk = calculate_risk_metrics(
             cash_flows=future_cash_flows,
             valuation_date=market.valuation_date,
             annual_yield=market.annual_yield,
             convention=bond.day_count_convention,
             compounding_frequency=market.compounding_frequency,
+            precomputed_dirty_price=dirty_price,
         )
 
+        # Reuse the same base price for sensitivity analysis.
         sensitivity = calculate_sensitivity(
             cash_flows=future_cash_flows,
             valuation_date=market.valuation_date,
             annual_yield=market.annual_yield,
             convention=bond.day_count_convention,
             compounding_frequency=market.compounding_frequency,
+            precomputed_base_price=dirty_price,
         )
 
-        ytm_target_price = (
-            market.market_price if market.market_price is not None else dirty_price
-        )
-
-        calculated_ytm = yield_to_maturity(
-            cash_flows=future_cash_flows,
-            valuation_date=market.valuation_date,
-            target_price=ytm_target_price,
-            convention=bond.day_count_convention,
-            compounding_frequency=market.compounding_frequency,
-        )
+        if market.market_price is None:
+            calculated_ytm = market.annual_yield
+        else:
+            calculated_ytm = yield_to_maturity(
+                cash_flows=future_cash_flows,
+                valuation_date=market.valuation_date,
+                target_price=market.market_price,
+                convention=bond.day_count_convention,
+                compounding_frequency=market.compounding_frequency,
+            )
 
         cash_flow_results = [
             CashFlowResponse(

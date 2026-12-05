@@ -1,3 +1,4 @@
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -32,31 +33,58 @@ def calculate_sensitivity(
     convention: DayCountConvention,
     compounding_frequency: int = 2,
     precision: int = 28,
+    precomputed_base_price: Decimal | None = None,
 ) -> SensitivityMetrics:
 
     if not cash_flows:
         raise ValueError("At least one cash flow is required.")
 
+    if isinstance(compounding_frequency, bool) or not isinstance(
+        compounding_frequency, int
+    ):
+        raise TypeError("Compounding frequency must be an integer.")
+
     if compounding_frequency <= 0:
         raise ValueError("Compounding frequency must be positive.")
+
+    if isinstance(precision, bool) or not isinstance(precision, int):
+        raise TypeError("Precision must be an integer.")
+
+    if precision < 16:
+        raise ValueError("Precision must be at least 16.")
 
     if annual_yield <= -Decimal(compounding_frequency):
         raise ValueError("Yield is outside the valid compounding domain.")
 
+    if precomputed_base_price is not None:
+        if not isinstance(precomputed_base_price, Decimal):
+            raise TypeError("Precomputed base price must be a Decimal.")
+
+        if (
+            not precomputed_base_price.is_finite()
+            or precomputed_base_price <= 0
+        ):
+            raise ValueError(
+                "Precomputed base price must be finite and positive."
+            )
+
     with localcontext() as context:
         context.prec = precision
 
-        base_price = price_cash_flows(
-            cash_flows,
-            valuation_date,
-            annual_yield,
-            convention,
-            compounding_frequency,
-            precision,
-        )
+        if precomputed_base_price is None:
+            base_price = price_cash_flows(
+                cash_flows,
+                valuation_date,
+                annual_yield,
+                convention,
+                compounding_frequency,
+                precision,
+            )
+        else:
+            base_price = precomputed_base_price
 
-        if base_price <= 0:
-            raise ValueError("Base price must be positive.")
+        if not base_price.is_finite() or base_price <= 0:
+            raise ValueError("Base price must be finite and positive.")
 
         lower_yield = annual_yield - BASIS_POINT
         upper_yield = annual_yield + BASIS_POINT

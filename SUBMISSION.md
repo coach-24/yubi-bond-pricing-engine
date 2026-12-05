@@ -27,19 +27,30 @@ For nominal annual yield `y`, compounding frequency `m`, and convention-derived 
 
 ## 5. Invariants, Concurrency and Edge Conditions
 
-Automated tests cover schedule continuity, positive accrual fractions, coupon calculations, principal repayment, clean/dirty price consistency, day-count cases, pricing, and API behavior. Market quotes require timezone-aware timestamps; older quotes are rejected and freshness is checked during pricing. SQLite uses WAL, transactional writes, a busy timeout, and an in-process lock per store instance. Multi-process stress behavior has not been independently benchmarked.
+Tests cover schedule continuity, accrual fractions, coupon calculations, principal repayment, pricing, and API behavior. Market quotes require timezone-aware timestamps; stale quotes are rejected. SQLite uses WAL, transactions, a busy timeout, and per-instance locking. Multi-process stress behavior remains untested.
+
 
 ## 6. Empirical Benchmarks and Performance Metrics
 
-Latest recorded local checks: **190 tests passed**, Ruff passed, and Mypy passed across 27 source files. Five of five synthetic sample evaluation cases passed.
+The final validation completed 190 automated tests with zero failures. Ruff passed, Mypy reported no issues across 27 source files, and all five synthetic evaluation cases passed.
 
-Demand-response microbenchmark: 1,000 warm-up iterations and 10,000 measured iterations; average 43.433 µs, P50 37.000 µs, P95 58.900 µs, P99 98.700 µs, throughput 22,840 calculations/second. This measures the demand-response calculation only, not full API or bond-pricing throughput.
+Concurrent API benchmarks were performed locally on Windows using Python 3.11.9:
 
-Environment recorded: Windows, Python 3.11.9. CPU model, memory profile, and CPU profile were not captured. The five-case dataset is synthetic and project-generated; no official challenge dataset was supplied.
+| Concurrency | Requests | Throughput | Average latency | P95 latency |
+|---:|---:|---:|---:|---:|
+| 10 | 1,000 | 177.44 req/s | 53.794 ms | 114.114 ms |
+| 50 | 2,000 | 135.36 req/s | 358.632 ms | 1,064.769 ms |
+| 100 | 3,000 | 123.01 req/s | 790.557 ms | 2,342.771 ms |
+
+All 6,000 requests completed successfully with zero failures. These are individual benchmark runs and should be interpreted as observed local performance, not production guarantees.
+
+The demand-response microbenchmark measured 10,000 calculations after 1,000 warm-ups: average 43.433 microseconds, P50 37.000 microseconds, P95 58.900 microseconds, P99 98.700 microseconds, and throughput of 22,840 calculations/second. This is a calculation-level benchmark, not end-to-end API throughput.
+
+The environment was Windows with Python 3.11.9, AMD Ryzen 7 7840HS, and approximately 16 GB RAM. CPU and memory profiling were not performed. The five-case evaluation dataset is synthetic and project-generated, not an official challenge dataset.
 
 ## 7. Trade-Off Analysis and Scalability Limits
 
-`Decimal` favors financial precision over raw arithmetic speed. SQLite reduces operational complexity but can become a write-contention bottleneck under many concurrent writers. At 10× workload, likely pressure points are repeated Decimal discounting/schedule calculations and synchronous API plus SQLite operations; this scale has not been measured. The next step is representative profiling, then safe caching of immutable schedule data and migration to a managed database if write contention is demonstrated. No 10× load test or memory/CPU profile is claimed. A Dockerfile/container workflow has not been implemented or verified.
+`Decimal` favors financial precision over raw arithmetic speed. SQLite reduces operational complexity but can become a write-contention bottleneck under many concurrent writers. At 10× workload, likely pressure points are repeated Decimal discounting/schedule calculations and synchronous API plus SQLite operations; this scale has not been measured. The next step is representative profiling, then safe caching of immutable schedule data and migration to a managed database if write contention is demonstrated. No 10× load test or memory/CPU profile is claimed. A Dockerfile is included, but Docker image build and container execution have not been verified.
 
 ## 8. AI Assistance Audit Log
 
